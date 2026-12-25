@@ -1,5 +1,5 @@
 JRL='https://hvynhmfawdrtyyfafavv.supabase.co'
-
+const SUPABASE_KEY='sb_publishable_BPMeXjsM8hBvoN9OL9kvsQ_HLbxzadx'
 const SUPABASE_URL = 'https://DEIN-PROJEKT.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DEIN-SCHLUESSEL';
 
@@ -219,4 +219,4 @@ async function refresh(table) {
     task_comments:'created_at', documents:'created_at'}[table] || (table === 'profiles' ? 'member_no' : 'id');
   await get(table, order, order !== 'member_no');
   if (['horses','boxes','hor
-const SUPABASE_KEY='sb_publishable_BPMeXjsM8hBvoN9OL9kvsQ_HLbxzadx'
+
