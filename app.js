@@ -1,5 +1,5 @@
 JRL='https://hvynhmfawdrtyyfafavv.supabase.co'
-app.js -> Github
+
 const SUPABASE_URL = 'https://DEIN-PROJEKT.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DEIN-SCHLUESSEL';
 
