@@ -714,7 +714,7 @@ PAGES.finanzen = async () => {
   const label = a => a === '' ? 'Gestütskonto' : uname(a);
 
   return `${head('Finanzen', can('finanzen')
-      ? btn('Buchung erfassen','addBooking',me.id,'' ','p')
+      ? btn('Buchung erfassen','addBooking',me.id,'','p')
         + btn('Kontostand korrigieren','fix',acc) + btn('Monatsabrechnung','runMonth')
         + btn('Gehälter','salaries') : '')}
     <div class="grid">
