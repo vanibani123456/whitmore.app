@@ -53,8 +53,8 @@ async function run(q) {
   }
   return data;
 }
-const get = async (t, order = 'id', asc = true) => {
-  D[t] = await run(db.from(t).select('*').order(order, {ascending:asc}).limit(1000));
+const get = async (t, order = 'id', asc = false) => {
+  D[t] = await run(db.from(t).select('*').order(order, {ascending: asc}).limit(1000));
   return D[t];
 };
 const rpc = (n, a) => run(db.rpc(n, a));
@@ -279,12 +279,24 @@ async function loadAll() {
   }
   if (!me) return;
   if (me.role === 'gast') return;
- await Promise.all(['profiles','horses','boxes','lessons','jobs','news','events',
+
+  const order = {
+    profiles: 'member_no', horses: 'id', boxes: 'id', lessons: 'id', jobs: 'id',
+    news: 'created_at', events: 'starts_at', tasks: 'created_at',
+    documents: 'created_at', care_offers: 'id', horse_transfers: 'created_at',
+    horse_records: 'date', salaries: 'id', billing_runs: 'month',
+    bookings: 'created_at', lesson_requests: 'created_at',
+    applications: 'created_at', care_requests: 'created_at',
+    inquiries: 'created_at', absences: 'from_date',
+    notifications: 'created_at', task_comments: 'created_at',
+    activity_log: 'created_at'
+  };
+  const tables = ['profiles','horses','boxes','lessons','jobs','news','events',
     'tasks','documents','care_offers','horse_transfers','horse_records','salaries',
-    'billing_runs'].map(t => get(t,
-      t === 'events' ? 'starts_at' : t === 'billing_runs' ? 'month' : 'id')));
-  await Promise.all(['bookings','lesson_requests','applications','care_requests',
-    'inquiries','absences','notifications','task_comments'].map(t => get(t, 'created_at')));
+    'billing_runs','bookings','lesson_requests','applications','care_requests',
+    'inquiries','absences','notifications','task_comments','activity_log'];
+
+  await Promise.all(tables.map(t => get(t, order[t] || 'id')));
 }
 
 /* ---------- GERÜST ---------- */
