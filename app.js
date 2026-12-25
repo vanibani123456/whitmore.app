@@ -279,9 +279,10 @@ async function loadAll() {
   }
   if (!me) return;
   if (me.role === 'gast') return;
-  await Promise.all(['profiles','horses','boxes','lessons','jobs','news','events',
+ await Promise.all(['profiles','horses','boxes','lessons','jobs','news','events',
     'tasks','documents','care_offers','horse_transfers','horse_records','salaries',
-    'billing_runs'].map(t => get(t, t === 'events' ? 'starts_at' : 'id')));
+    'billing_runs'].map(t => get(t,
+      t === 'events' ? 'starts_at' : t === 'billing_runs' ? 'month' : 'id')));
   await Promise.all(['bookings','lesson_requests','applications','care_requests',
     'inquiries','absences','notifications','task_comments'].map(t => get(t, 'created_at')));
 }
