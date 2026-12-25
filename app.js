@@ -996,7 +996,7 @@ const ACTIONS = {
   ], {price: horse(horseId).sale_price}, async d => {
     await rpc('sell_horse', {p_horse:horseId, p_buyer:d.buyer, p_price:Number(d.price)});
     await loadAll(); renderPage(); toast('Verkauf dokumentiert, Besitzer gewechselt.');
-  });
+  }),
 
   task: async (id, status) => {
     await rpc('set_task_status', {p_id:id, p_status:status});
