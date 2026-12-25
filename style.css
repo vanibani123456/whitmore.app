@@ -55,3 +55,11 @@ dialog::backdrop{background:#10251ecc}.err{color:var(--red)}
 .bottom a.on{color:var(--green);font-weight:600}.bottom span{display:block;font-size:1.2rem}
 .day{min-height:54px}.day .ev{height:6px;padding:0;color:transparent;background:var(--gold)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#burger{display:none}
+@media(max-width:850px){
+  #burger{display:block;position:fixed;top:14px;left:14px;z-index:30;width:46px;height:46px;
+    border-radius:12px;background:var(--green);color:#fff;border:0;font-size:1.3rem;
+    padding:0;line-height:1}
+  #veil{position:fixed;inset:0;background:#0006;z-index:19;display:none}
+  #veil.on{display:block}
+}
