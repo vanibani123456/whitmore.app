@@ -218,13 +218,14 @@ function askDelete(table, id) {
     } catch (e) { toast(e.message); }
   };
 }
+
 /* ---------- ANMELDUNG ---------- */
 
 async function init() {
   db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const {data} = await db.auth.getSession();
   if (!data.session) { loginScreen(); return; }
-  db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+  db.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   try {
     await loadAll();
     if (!me || me.role === 'gast') { gate(); return; }
@@ -334,13 +335,17 @@ async function renderPage() {
   window.scrollTo(0, 0);
 }
 
-/* Klick-Aktionen verteilen */
-
 function wire() {
   document.querySelectorAll('[data-a]').forEach(el => el.onclick = () => {
-    const a = el.dataset.a, x = el.dataset.x, y = el.dataset.y;
-    const f = ACTIONS[a];
-    if (f) f(x, y).catch(e => toast(e.message));
+    const f = ACTIONS[el.dataset.a];
+    if (f) f(el.dataset.x, el.dataset.y).catch(e => toast(e.message));
+  });
+  document.querySelectorAll('[data-f]').forEach(el => {
+    el.onchange = el.oninput = () => {
+      F[page] = F[page] || {};
+      F[page][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+      renderPage();
+    };
   });
 }
 
@@ -398,16 +403,12 @@ PAGES.dashboard = async () => {
       <div class="pre">${esc((n.body || '').slice(0,200))}</div>`, n.image_url)))}`;
 };
 
-/* ---------- NEUIGKEITEN ---------- */
-
 PAGES.news = async () => `${head('Neuigkeiten',
     can('news') ? btn('Beitrag schreiben','add','news','','p') : '')}
   ${grid(D.news.map(n => card(`<h3>${esc(n.title)}</h3>
     <p class="muted">${esc(n.category)} · ${day(n.created_at)} · ${esc(uname(n.created_by))}</p>
     <div class="pre">${esc(n.body)}</div>
     ${can('news') ? `<div class="acts">${edit('news', n.id)}</div>` : ''}`, n.image_url)))}`;
-
-/* ---------- KALENDER ---------- */
 
 PAGES.kalender = async () => {
   const first = new Date(month);
@@ -424,7 +425,7 @@ PAGES.kalender = async () => {
     const bd = D.horses.filter(h => h.birth_date && h.birth_date.slice(5) === key.slice(5));
     cells += `<div class="day ${key === iso(new Date()) ? 'today' : ''}">
       <b>${d.getDate()}.</b>
-      ${evs.map(e => `<div class="ev" title="${esc(e.title)} ${esc(e.place || '')}">${esc(e.title)}</div>`).join('')}
+      ${evs.map(e => `<div class="ev" title="${esc(e.title)}">${esc(e.title)}</div>`).join('')}
       ${les.length ? `<div class="ev" title="${les.length} Reitstunde(n)">🏇 ${les.length} Reitstunde(n)</div>` : ''}
       ${bd.map(h => `<div class="ev" title="Geburtstag von ${esc(h.name)}">🎂 ${esc(h.name)}</div>`).join('')}
     </div>`;
@@ -443,8 +444,6 @@ PAGES.kalender = async () => {
         ${e.description ? `<div class="muted pre">${esc(e.description)}</div>` : ''}</div>
       <div>${can('termine') ? edit('events', e.id) : ''}</div>`))}`;
 };
-
-/* ---------- PFERDE ---------- */
 
 PAGES.pferde = async () => {
   let l = D.horses.slice();
@@ -485,8 +484,6 @@ PAGES.pferde = async () => {
       <div>${t.price ? js(t.price) + ' · ' : ''}${day(t.created_at)}</div>`))}`;
 };
 
-/* ---------- STALLPLÄTZE ---------- */
-
 PAGES.stall = async () => {
   const groups = ['Box','Offenstall','Paddockbox','Weidehaltung'];
   const belegt = D.boxes.filter(b => b.horse_id).length;
@@ -506,8 +503,6 @@ PAGES.stall = async () => {
       }))}`;
     }).join('')}`;
 };
-
-/* ---------- PFLEGEBETEILIGUNG ---------- */
 
 PAGES.pflege = async () => {
   const mine = D.care_requests.filter(r => r.user_id === me.id);
@@ -539,8 +534,6 @@ PAGES.pflege = async () => {
        <div>${chip(r.status)}</div>`))}` : ''}`;
 };
 
-/* ---------- PFERDEMARKT ---------- */
-
 PAGES.markt = async () => {
   const forSale = D.horses.filter(h => h.for_sale);
   const mine = D.inquiries.filter(i => i.user_id === me.id);
@@ -567,8 +560,6 @@ PAGES.markt = async () => {
         ${i.answer ? `<div class="muted">Antwort: ${esc(i.answer)}</div>` : ''}</div>
       <div>${chip(i.status)} ${day(i.created_at)}</div>`))}`;
 };
-
-/* ---------- REITSTUNDEN ---------- */
 
 PAGES.reitstunden = async () => {
   const mine = D.lesson_requests.filter(r => r.user_id === me.id);
@@ -621,9 +612,7 @@ PAGES.reitstunden = async () => {
       <div>${r.rating ? '★'.repeat(r.rating) : '–'}
         <span class="muted">${esc(r.feedback || '')}</span></div>`))}`;
 };
-/* ---------- AUFGABEN ---------- */
-
-PAGES.aufgaben = async () => {
+ PAGES.aufgaben = async () => {
   const row = t => `<div><b>${esc(t.title)}</b> ${chip(t.priority)} ${chip(t.status)}
       <div class="muted">${t.assignee_id ? 'Für ' + esc(uname(t.assignee_id)) : 'Nicht zugewiesen'}
         ${t.due ? ' · bis ' + day(t.due) : ''}</div>
@@ -641,8 +630,6 @@ PAGES.aufgaben = async () => {
     <h2>Meine Aufgaben</h2>${list(mine.map(row))}
     ${staff() ? `<h2>Alle Aufgaben</h2>${list(D.tasks.map(row))}` : ''}`;
 };
-
-/* ---------- JOBS ---------- */
 
 PAGES.jobs = async () => {
   const mine = D.applications.filter(a => a.user_id === me.id);
@@ -673,8 +660,6 @@ Motivation: ${esc(a.motivation)}${a.extra ? '\nSonstiges: ' + esc(a.extra) : ''}
       <div>${chip(a.status)} <span class="muted">${day(a.created_at)}</span></div>`))}`;
 };
 
-/* ---------- ABWESENHEIT ---------- */
-
 PAGES.abwesenheit = async () => {
   const row = a => `<div><b>${esc(uname(a.user_id))}</b> · ${day(a.from_date)} bis ${day(a.to_date)}
       ${a.reason ? `<div class="muted pre">${esc(a.reason)}</div>` : ''}</div>
@@ -688,8 +673,6 @@ PAGES.abwesenheit = async () => {
     ${can('aufgaben') ? `<h2>Alle Meldungen</h2>${list(D.absences.map(row))}` : ''}`;
 };
 
-/* ---------- DOKUMENTE ---------- */
-
 PAGES.dokumente = async () => `${head('Interne Dokumente',
     can('dokumente') ? btn('Dokument anlegen','add','documents','','p') : '')}
   ${grid(D.documents.map(d => card(`<h3>${esc(d.title)}</h3>
@@ -697,15 +680,14 @@ PAGES.dokumente = async () => `${head('Interne Dokumente',
     <div class="pre">${esc(d.body)}</div>
     ${can('dokumente') ? `<div class="acts">${edit('documents', d.id)}</div>` : ''}`)))}`;
 
-/* ---------- FINANZEN ---------- */
-
 PAGES.finanzen = async () => {
   const f = F.finanzen || {};
   const accounts = [['','Gestütskonto'], ...users()];
   const acc = f.acc === undefined ? me.id : f.acc;
   const balance = a => D.bookings.filter(b => (b.account || '') === a)
     .reduce((s,b) => s + (b.kind === 'ein' ? Number(b.amount) : -Number(b.amount)), 0);
-  let l = can('finanzen') && f.all ? D.bookings.slice() : D.bookings.filter(b => (b.account || '') === acc);
+  let l = can('finanzen') && f.all ? D.bookings.slice()
+    : D.bookings.filter(b => (b.account || '') === acc);
   if (f.kind) l = l.filter(b => b.kind === f.kind);
   if (f.cat) l = l.filter(b => b.category === f.cat);
   const ein = l.filter(b => b.kind === 'ein').reduce((s,b) => s + Number(b.amount), 0);
@@ -714,7 +696,7 @@ PAGES.finanzen = async () => {
   const label = a => a === '' ? 'Gestütskonto' : uname(a);
 
   return `${head('Finanzen', can('finanzen')
-      ? btn('Buchung erfassen','addBooking',me.id,'','p')
+      ? btn('Buchung erfassen','addBooking',acc,'','p')
         + btn('Kontostand korrigieren','fix',acc) + btn('Monatsabrechnung','runMonth')
         + btn('Gehälter','salaries') : '')}
     <div class="grid">
@@ -744,8 +726,6 @@ PAGES.finanzen = async () => {
       `<div>${esc(r.month)}</div><div class="muted">${day(r.created_at)}</div>`))}` : ''}`;
 };
 
-/* ---------- PROFIL ---------- */
-
 PAGES.profil = async () => `
   ${head('Mein Profil', btn('Profil bearbeiten','me','','','p'))}
   <div class="grid">
@@ -773,8 +753,6 @@ PAGES.profil = async () => `
     `<div>${esc(b.description)} <span class="muted">${esc(b.category)}</span></div>
      <div class="${b.kind === 'ein' ? 'pos' : 'neg'}">${b.kind === 'ein' ? '+' : '−'} ${js(b.amount)}</div>`))}`;
 
-/* ---------- VERWALTUNG ---------- */
-
 PAGES.admin = async () => `${head('Verwaltung')}
   <h2>Benutzer & Rollen</h2>
   ${list(D.profiles.map(u => `<div><b>${esc(u.rp_name || u.discord_name)}</b>
@@ -795,28 +773,24 @@ PAGES.admin = async () => `${head('Verwaltung')}
       <span class="muted">${esc(a.label || '')}</span>
       <div class="muted">${esc(uname(a.actor))} · ${time(a.created_at)}</div></div><div></div>`))}`;
 
-/* ---------- AKTIONEN (alle Knöpfe) ---------- */
+/* ---------- AKTIONEN ---------- */
 
 const ACTIONS = {
 
   reload: async () => { await loadAll(); renderPage(); toast('Aktualisiert.'); },
 
-  cal: async (x) => {
-    month.setMonth(month.getMonth() + Number(x));
-    renderPage();
-  },
+  cal: async x => { month.setMonth(month.getMonth() + Number(x)); renderPage(); },
 
-  read: async (id) => {
+  read: async id => {
     await run(db.from('notifications').update({read:true}).eq('id', id));
-    D.notifications.find(n => String(n.id) === String(id)).read = true;
+    const n = D.notifications.find(n => String(n.id) === String(id));
+    if (n) n.read = true;
     renderPage();
   },
 
-  add: async (table) => {
-    const fields = FIELDS[table]();
-    const preset = {};
-    if (table === 'horses') preset.owner_id = me.id;
-    openForm('Neu anlegen', fields, preset, d => saveRow(table, null, d, 'Angelegt.'));
+  add: async table => {
+    const preset = table === 'horses' ? {owner_id: me.id} : {};
+    openForm('Neu anlegen', FIELDS[table](), preset, d => saveRow(table, null, d, 'Angelegt.'));
   },
 
   edit: async (table, id) => {
@@ -829,11 +803,11 @@ const ACTIONS = {
   me: async () => openForm('Mein Profil', [
     ['rp_name','RP-Name','text'], ['bio','Über mich','area']
   ], me, async d => {
-    await rpc('save_profile', {p_rp_name:d.rp_name, p_bio:d.bio});
+    await rpc('save_profile', {p_rp_name: d.rp_name, p_bio: d.bio});
     await loadAll(); renderPage(); toast('Profil gespeichert.');
   }),
 
-  horse: async (id) => {
+  horse: async id => {
     const h = horse(id);
     const recs = D.horse_records.filter(r => r.horse_id === id);
     const box = D.boxes.find(b => b.horse_id === id);
@@ -847,7 +821,6 @@ const ACTIONS = {
       ['Kaufpreis', h.purchase_price ? js(h.purchase_price) : null],
       ['Box', box ? `${box.number} (${box.type})` : 'keine'],
       ['Gesundheit', h.health], ['Besonderheiten', h.specials]];
-    F.horseId = id;
     const dlg = $('#dlg');
     dlg.innerHTML = `<h2>${esc(h.name)}</h2>
       ${h.image_url ? `<img src="${esc(h.image_url)}" alt=""
@@ -878,21 +851,19 @@ const ACTIONS = {
     });
   },
 
-  rec: async (horseId) => {
-    openForm('Tagebucheintrag', FIELDS.horse_records(), {date: iso(new Date())},
-      async d => {
-        await run(db.from('horse_records').insert({...d, horse_id: horseId}));
-        await get('horse_records', 'date');
-        toast('Eintrag gespeichert.');
-        ACTIONS.horse(horseId);
-      });
-  },
+  rec: async horseId => openForm('Tagebucheintrag', FIELDS.horse_records(),
+    {date: iso(new Date())}, async d => {
+      await run(db.from('horse_records').insert({...d, horse_id: horseId}));
+      await get('horse_records', 'date');
+      toast('Eintrag gespeichert.');
+      renderPage();
+    }),
 
-  book: async (lessonId) => {
+  book: async lessonId => {
     const lesson = D.lessons.find(l => l.id === lessonId);
     const own = D.horses.filter(h => h.owner_id === me.id || h.is_school);
     openForm(`Anmeldung: ${lesson.title}`, [
-      ['horse_id','Mein Pferd', 'select', own.map(h => [h.id, h.name + (h.is_school ? ' (Schulpferd)' : '')]), 1],
+      ['horse_id','Mein Pferd','select', own.map(h => [h.id, h.name + (h.is_school ? ' (Schulpferd)' : '')]), 1],
       ['discipline','Disziplin','select', DISC],
       ['trainer_id','Wunsch-Reitlehrer','select', trainers()],
       ['wish_at','Wunschtermin','datetime-local',0,1],
@@ -907,29 +878,23 @@ const ACTIONS = {
       Abgebucht wird erst, wenn die Reitstunde angenommen ist.</p>`);
   },
 
-  lesson: async (id, status) => {
-    const pre = status === 'abgeschlossen'
-      ? `<p class="muted">Die Stunde war am ${time((D.lesson_requests
-          .find(r => String(r.id) === String(id)) || {}).wish_at)}.</p>` : '';
-    openForm('Anmeldung bearbeiten', [
-      ['p_at','Termin','datetime-local'], ['p_note','Notiz an die Person','area']
-    ], {}, async d => {
-      await rpc('decide_lesson', {p_id:id, p_status:status,
-        p_at: d.p_at ? new Date(d.p_at).toISOString() : null, p_note: d.p_note});
-      await loadAll(); renderPage();
-      toast(status === 'angenommen' ? 'Angenommen, Kosten wurden gebucht.'
-        : 'Status geändert.');
-    }, pre);
-  },
+  lesson: async (id, status) => openForm('Anmeldung bearbeiten', [
+    ['p_at','Termin','datetime-local'], ['p_note','Notiz an die Person','area']
+  ], {}, async d => {
+    await rpc('decide_lesson', {p_id:id, p_status:status,
+      p_at: d.p_at ? new Date(d.p_at).toISOString() : null, p_note: d.p_note});
+    await loadAll(); renderPage();
+    toast(status === 'angenommen' ? 'Angenommen, Kosten wurden gebucht.' : 'Status geändert.');
+  }),
 
-  rate: async (id) => openForm('Stunde bewerten', [
+  rate: async id => openForm('Stunde bewerten', [
     ['rating','Bewertung (1–5)','number',0,1], ['feedback','Feedback','area']
   ], {}, async d => {
     await rpc('rate_lesson', {p_id:id, p_rating:Number(d.rating), p_feedback:d.feedback});
     await loadAll(); renderPage(); toast('Danke für die Bewertung.');
   }),
 
-  applyJob: async (jobId) => {
+  applyJob: async jobId => {
     const job = D.jobs.find(j => j.id === jobId);
     openForm(`Bewerbung: ${job.title}`, [
       ['discord_name','Discord-Name','text',0,1],
@@ -940,13 +905,12 @@ const ACTIONS = {
       ['motivation','Motivation','area',0,1],
       ['extra','Weitere Informationen','area']
     ], {discord_name: me.discord_name}, async d => {
-      await run(db.from('applications').insert({...d, job_id:jobId, user_id:me.id, status:'offen'}));
-      await loadAll(); renderPage();
-      toast('Bewerbung abgeschickt.');
+      await run(db.from('applications').insert({...d, job_id: jobId, user_id: me.id, status:'offen'}));
+      await loadAll(); renderPage(); toast('Bewerbung abgeschickt.');
     });
   },
 
-  app: async (id) => openForm('Bewerbung bearbeiten', [
+  app: async id => openForm('Bewerbung bearbeiten', [
     ['status','Status','select',['offen','in Prüfung','angenommen','abgelehnt'],1],
     ['answer','Antwort an die Person','area']
   ], D.applications.find(a => String(a.id) === String(id)), async d => {
@@ -954,13 +918,13 @@ const ACTIONS = {
     await loadAll(); renderPage(); toast('Bewerbung aktualisiert.');
   }),
 
-  applyCare: async (offerId) => {
+  applyCare: async offerId => {
     const o = D.care_offers.find(x => x.id === offerId);
     openForm(`Pflegebeteiligung: ${hname(o.horse_id)}`, [
       ['care_type','Art der Pflege','select',CARE,1],
       ['message','Nachricht','area',0,1]
     ], {}, async d => {
-      await run(db.from('care_requests').insert({...d, offer_id:offerId, user_id:me.id, status:'offen'}));
+      await run(db.from('care_requests').insert({...d, offer_id: offerId, user_id: me.id, status:'offen'}));
       await loadAll(); renderPage(); toast('Anfrage abgeschickt.');
     }, `<p class="muted">Selbstversorgung ${js(o.price_self)} · Halbe Pflege ${js(o.price_half)}
       · Volle Pflege ${js(o.price_full)} pro Monat</p>`);
@@ -974,15 +938,15 @@ const ACTIONS = {
     toast(ok === 'ja' ? 'Angenommen.' : 'Abgelehnt.');
   }),
 
-  inquiry: async (horseId) => openForm('Kaufanfrage', [
+  inquiry: async horseId => openForm('Kaufanfrage', [
     ['message','Nachricht','area',0,1]
   ], {}, async d => {
-    await run(db.from('inquiries').insert({message:d.message, horse_id:horseId,
-      user_id:me.id, status:'offen'}));
+    await run(db.from('inquiries').insert({message: d.message, horse_id: horseId,
+      user_id: me.id, status:'offen'}));
     await loadAll(); renderPage(); toast('Anfrage an den Besitzer geschickt.');
   }),
 
-  answer: async (id) => openForm('Anfrage beantworten', [
+  answer: async id => openForm('Anfrage beantworten', [
     ['status','Status','select',['beantwortet','abgelehnt'],1],
     ['answer','Antwort','area',0,1]
   ], {}, async d => {
@@ -990,11 +954,11 @@ const ACTIONS = {
     await loadAll(); renderPage(); toast('Antwort gespeichert.');
   }),
 
-  sell: async (horseId) => openForm(`Verkauf: ${hname(horseId)}`, [
+  sell: async horseId => openForm(`Verkauf: ${hname(horseId)}`, [
     ['buyer','Käufer','select', users().filter(([id]) => id !== horse(horseId).owner_id), 1],
     ['price','Verkaufspreis (JS)','number',0,1]
   ], {price: horse(horseId).sale_price}, async d => {
-    await rpc('sell_horse', {p_horse:horseId, p_buyer:d.buyer, p_price:Number(d.price)});
+    await rpc('sell_horse', {p_horse: horseId, p_buyer: d.buyer, p_price: Number(d.price)});
     await loadAll(); renderPage(); toast('Verkauf dokumentiert, Besitzer gewechselt.');
   }),
 
@@ -1003,10 +967,10 @@ const ACTIONS = {
     await loadAll(); renderPage(); toast('Aufgabe aktualisiert.');
   },
 
-  comment: async (id) => openForm('Kommentar', [
+  comment: async id => openForm('Kommentar', [
     ['body','Kommentar','area',0,1]
   ], {}, async d => {
-    await run(db.from('task_comments').insert({body:d.body, task_id:id, user_id:me.id}));
+    await run(db.from('task_comments').insert({body: d.body, task_id: id, user_id: me.id}));
     await loadAll(); renderPage(); toast('Kommentar gespeichert.');
   }),
 
@@ -1017,12 +981,12 @@ const ACTIONS = {
     toast(ok === 'ja' ? 'Genehmigt.' : 'Abgelehnt.');
   },
 
-  user: async (id) => {
+  user: async id => {
     const u = D.profiles.find(p => String(p.id) === String(id));
     openForm(`Rolle von ${u.discord_name}`, [
       ['role','Rolle','select', Object.entries(ROLES).map(([k,v]) => [k,v]), 1]
     ], u, async d => {
-      await run(db.from('profiles').update({role:d.role}).eq('id', id));
+      await run(db.from('profiles').update({role: d.role}).eq('id', id));
       await loadAll(); renderPage(); toast('Rolle geändert.');
     }, `<div class="acts" style="margin-bottom:1rem">${Object.entries(RIGHTS).map(([k,v]) =>
         btn(u.rights.includes(k) ? '✓ ' + v : '+ ' + v, 'right', id, k,
@@ -1032,13 +996,12 @@ const ACTIONS = {
 
   right: async (id, key) => {
     const u = D.profiles.find(p => String(p.id) === String(id));
-    const list = u.rights.includes(key)
-      ? u.rights.filter(r => r !== key) : [...u.rights, key];
-    await run(db.from('profiles').update({rights:list}).eq('id', id));
+    const list = u.rights.includes(key) ? u.rights.filter(r => r !== key) : [...u.rights, key];
+    await run(db.from('profiles').update({rights: list}).eq('id', id));
     await loadAll(); ACTIONS.user(id); toast('Rechte angepasst.');
   },
 
-  addBooking: async (acc) => {
+  addBooking: async acc => {
     openForm('Buchung erfassen', [
       ['account','Konto','select',[['','Gestütskonto'], ...users()],1],
       ['amount','Betrag (JS)','number',0,1],
@@ -1055,7 +1018,7 @@ const ACTIONS = {
     });
   },
 
-  fix: async (acc) => {
+  fix: async acc => {
     const target = D.bookings.filter(b => (b.account || '') === acc)
       .reduce((s,b) => s + (b.kind === 'ein' ? Number(b.amount) : -Number(b.amount)), 0);
     openForm('Kontostand korrigieren', [
@@ -1069,7 +1032,7 @@ const ACTIONS = {
         eingetragen und bleibt im Protokoll sichtbar.</p>`);
   },
 
-  storno: async (id) => {
+  storno: async id => {
     await rpc('storno', {p_id: Number(id)});
     await loadAll(); renderPage(); toast('Storno gebucht.');
   },
@@ -1095,179 +1058,13 @@ const ACTIONS = {
         <button type="button" data-close>Schließen</button></div>`;
     dlg.showModal();
     dlg.querySelector('[data-close]').onclick = () => dlg.close();
-    dlg.querySelector('#newSal').onclick = () => openForm('Gehalt festlegen',
-      FIELDS.salaries(), {}, async d => {
-        await saveRow('salaries', null, d, 'Gehalt gespeichert.');
-        ACTIONS.salaries();
+    dlg.querySelector('#newSal').onclick = () => {
+      dlg.close();
+      openForm('Gehalt festlegen', FIELDS.salaries(), {}, async d => {
+        await run(db.from('salaries').upsert(d, {onConflict: 'user_id'}));
+        await loadAll(); renderPage(); toast('Gehalt gespeichert.');
       });
-  }
-};
-
-ACTIONS.addBooking = ACTIONS.addBooking;
-ACTIONS.fix = ACTIONS.fix;
-
-/* ---------- START ---------- */
-
-document.addEventListener('DOMContentLoaded', () => {
-  init().catch(e => {
-    $('#app').innerHTML = `<div class="login"><div class="card">
-      <h1>Da ist etwas schiefgelaufen</h1><p class="err">${esc(e.message)}</p></div></div>`;
-  });
-});
-app: async (id) => openForm('Bewerbung bearbeiten', [
-    ['status','Status','select',['offen','in Prüfung','angenommen','abgelehnt'],1],
-    ['answer','Antwort an die Person','area']
-  ], D.applications.find(a => String(a.id) === String(id)), async d => {
-    await run(db.from('applications').update(d).eq('id', id));
-    await loadAll(); renderPage(); toast('Bewerbung aktualisiert.');
-  }),
-
-  applyCare: async (offerId) => {
-    const o = D.care_offers.find(x => x.id === offerId);
-    openForm(`Pflegebeteiligung: ${hname(o.horse_id)}`, [
-      ['care_type','Art der Pflege','select',CARE,1],
-      ['message','Nachricht','area',0,1]
-    ], {}, async d => {
-      await run(db.from('care_requests').insert({...d, offer_id:offerId, user_id:me.id, status:'offen'}));
-      await loadAll(); renderPage(); toast('Anfrage abgeschickt.');
-    }, `<p class="muted">Selbstversorgung ${js(o.price_self)} · Halbe Pflege ${js(o.price_half)}
-      · Volle Pflege ${js(o.price_full)} pro Monat</p>`);
-  },
-
-  care: async (id, ok) => openForm('Anfrage entscheiden', [
-    ['answer','Antwort an die Person','area']
-  ], {}, async d => {
-    await rpc('decide_care', {p_id:id, p_ok: ok === 'ja', p_answer: d.answer});
-    await loadAll(); renderPage();
-    toast(ok === 'ja' ? 'Angenommen.' : 'Abgelehnt.');
-  }),
-
-  inquiry: async (horseId) => openForm('Kaufanfrage', [
-    ['message','Nachricht','area',0,1]
-  ], {}, async d => {
-    await run(db.from('inquiries').insert({message:d.message, horse_id:horseId,
-      user_id:me.id, status:'offen'}));
-    await loadAll(); renderPage(); toast('Anfrage an den Besitzer geschickt.');
-  }),
-
-  answer: async (id) => openForm('Anfrage beantworten', [
-    ['status','Status','select',['beantwortet','abgelehnt'],1],
-    ['answer','Antwort','area',0,1]
-  ], {}, async d => {
-    await rpc('answer_inquiry', {p_id:id, p_status:d.status, p_answer:d.answer});
-    await loadAll(); renderPage(); toast('Antwort gespeichert.');
-  }),
-
-  sell: async (horseId) => openForm(`Verkauf: ${hname(horseId)}`, [
-    ['buyer','Käufer','select', users().filter(([id]) => id !== horse(horseId).owner_id), 1],
-    ['price','Verkaufspreis (JS)','number',0,1]
-  ], {price: horse(horseId).sale_price}, async d => {
-    await rpc('sell_horse', {p_horse:horseId, p_buyer:d.buyer, p_price:Number(d.price)});
-    await loadAll(); renderPage(); toast('Verkauf dokumentiert, Besitzer gewechselt.');
-  }),
-
-  task: async (id, status) => {
-    await rpc('set_task_status', {p_id:id, p_status:status});
-    await loadAll(); renderPage(); toast('Aufgabe aktualisiert.');
-  },
-
-  comment: async (id) => openForm('Kommentar', [
-    ['body','Kommentar','area',0,1]
-  ], {}, async d => {
-    await run(db.from('task_comments').insert({body:d.body, task_id:id, user_id:me.id}));
-    await loadAll(); renderPage(); toast('Kommentar gespeichert.');
-  }),
-
-  absence: async (id, ok) => {
-    await run(db.from('absences').update({status: ok === 'ja' ? 'angenommen' : 'abgelehnt'})
-      .eq('id', id));
-    await loadAll(); renderPage();
-    toast(ok === 'ja' ? 'Genehmigt.' : 'Abgelehnt.');
-  },
-
-  user: async (id) => {
-    const u = D.profiles.find(p => String(p.id) === String(id));
-    openForm(`Rolle von ${u.discord_name}`, [
-      ['role','Rolle','select', Object.entries(ROLES).map(([k,v]) => [k,v]), 1]
-    ], u, async d => {
-      await run(db.from('profiles').update({role:d.role}).eq('id', id));
-      await loadAll(); renderPage(); toast('Rolle geändert.');
-    }, `<div class="acts" style="margin-bottom:1rem">${Object.entries(RIGHTS).map(([k,v]) =>
-        btn(u.rights.includes(k) ? '✓ ' + v : '+ ' + v, 'right', id, k,
-          u.rights.includes(k) ? 'p' : '')).join('')}</div>
-       <p class="muted">Die Gestütsleitung und die stellvertretende Leitung haben immer alle Rechte.</p>`);
-  },
-
-  right: async (id, key) => {
-    const u = D.profiles.find(p => String(p.id) === String(id));
-    const list = u.rights.includes(key)
-      ? u.rights.filter(r => r !== key) : [...u.rights, key];
-    await run(db.from('profiles').update({rights:list}).eq('id', id));
-    await loadAll(); ACTIONS.user(id); toast('Rechte angepasst.');
-  },
-
-  addBooking: async (acc) => {
-    openForm('Buchung erfassen', [
-      ['account','Konto','select',[['','Gestütskonto'], ...users()],1],
-      ['amount','Betrag (JS)','number',0,1],
-      ['kind','Art','select',[['ein','Einnahme'],['aus','Ausgabe']],1],
-      ['category','Kategorie','select',CATS,1],
-      ['description','Beschreibung','text',0,1],
-      ['date','Datum','date'],
-      ['mirror','Spiegelbuchung auf dem Gestütskonto','check']
-    ], {account: acc, date: iso(new Date()), kind:'ein', category:'Sonstiges'}, async d => {
-      await rpc('book', {p_account: d.account || null, p_amount: Number(d.amount),
-        p_kind: d.kind, p_category: d.category, p_description: d.description,
-        p_date: d.date, p_mirror: !!d.mirror});
-      await loadAll(); renderPage(); toast('Buchung gespeichert.');
-    });
-  },
-
-  fix: async (acc) => {
-    const target = D.bookings.filter(b => (b.account || '') === acc)
-      .reduce((s,b) => s + (b.kind === 'ein' ? Number(b.amount) : -Number(b.amount)), 0);
-    openForm('Kontostand korrigieren', [
-      ['target','Neuer Kontostand (JS)','number',0,1],
-      ['reason','Grund','text',0,1]
-    ], {target}, async d => {
-      await rpc('correct_balance', {p_account: acc || null,
-        p_target: Number(d.target), p_reason: d.reason});
-      await loadAll(); renderPage(); toast('Kontostand korrigiert.');
-    }, `<p class="muted">Aktuell: ${js(target)}. Die Differenz wird als Korrekturbuchung
-        eingetragen und bleibt im Protokoll sichtbar.</p>`);
-  },
-
-  storno: async (id) => {
-    await rpc('storno', {p_id: Number(id)});
-    await loadAll(); renderPage(); toast('Storno gebucht.');
-  },
-
-  runMonth: async () => {
-    const m = new Date();
-    openForm('Monatsabrechnung', [['month','Monat (JJJJ-MM)','text',0,1]],
-      {month: `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}`},
-      async d => {
-        await rpc('run_month', {p_month: d.month});
-        await loadAll(); renderPage();
-        toast('Abgerechnet: Boxenmiete, Pflege und Gehälter.');
-      }, `<p class="muted">Es werden Boxenmiete und Pflegebeteiligungen abgebucht
-        und Gehälter gutgeschrieben. Jeder Monat nur einmal möglich.</p>`);
-  },
-
-  salaries: async () => {
-    const dlg = $('#dlg');
-    dlg.innerHTML = `<h2>Gehälter</h2>
-      ${list(D.salaries.map(s => `<div>${esc(uname(s.user_id))}</div><div>${js(s.amount)}
-        ${btn('Löschen','del','salaries',s.id,'d')}</div>`))}
-      <div class="acts"><button class="p" id="newSal">Gehalt festlegen</button>
-        <button type="button" data-close>Schließen</button></div>`;
-    dlg.showModal();
-    dlg.querySelector('[data-close]').onclick = () => dlg.close();
-    dlg.querySelector('#newSal').onclick = () => openForm('Gehalt festlegen',
-      FIELDS.salaries(), {}, async d => {
-        await saveRow('salaries', null, d, 'Gehalt gespeichert.');
-        ACTIONS.salaries();
-      });
+    };
   }
 };
 
