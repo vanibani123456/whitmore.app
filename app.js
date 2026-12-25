@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://hvynhmfawdrtyyfafavv.supabase.co';
+const SUPABASE_URL = 'https://hrvvlsmfaiwdztryafav.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_BPMeXjsM8hBvoN9OL9kvsQ_HLbxzadx';
 
 const $ = s => document.querySelector(s);
