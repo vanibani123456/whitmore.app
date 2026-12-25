@@ -1,4 +1,4 @@
-style.css -> Github
+
 :root{--green:#17352b;--green2:#24503f;--cream:#faf6ec;--beige:#e8dcc5;--ink:#2b2e2d;
 --gold:#b8934a;--muted:#74736b;--card:#fffdf8;--red:#a13d34;--serif:"Cormorant Garamond",Georgia,serif}
 *{box-sizing:border-box}
