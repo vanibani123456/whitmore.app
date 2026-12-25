@@ -321,8 +321,22 @@ function shell() {
     page = a.dataset.p;
     location.hash = page;
     $('#side').classList.remove('open');
+    const ve = $('#veil');
+    if (ve) ve.classList.remove('on');
     renderPage();
   });
+  const b = $('#burger');
+  if (b) b.onclick = () => {
+    $('#side').classList.toggle('open');
+    let v = $('#veil');
+    if (!v) {
+      v = document.createElement('div');
+      v.id = 'veil';
+      document.body.appendChild(v);
+      v.onclick = () => { $('#side').classList.remove('open'); v.classList.remove('on'); };
+    }
+    v.classList.toggle('on');
+  };
   $('#logout').onclick = async e => {
     e.preventDefault();
     await db.auth.signOut();
